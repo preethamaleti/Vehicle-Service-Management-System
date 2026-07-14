@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Service Management System</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dark-mode"> <!-- Default to dark mode but toggleable -->
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="alert-container"></div>
+
+  <!-- Global Navigation Header -->
+  <header style="display: none;">
+    <div class="logo-container">
+      <div class="logo-icon">V</div>
+      <div class="logo-text">AutoCare</div>
+    </div>
+    <div class="user-nav-profile">
+      <button class="btn btn-outline theme-toggle-btn" onclick="toggleTheme()" title="Toggle Day/Night Mode">
+        <!-- SVG will be injected here by app.js -->
+      </button>
+      <div class="user-badge">
+        <span id="header-user-name">User Name</span>
+        <span id="header-user-role" class="role-tag">Role</span>
+      </div>
+      <button class="btn btn-outline" onclick="logoutUser()">Log Out</button>
+    </div>
+  </header>
+
+  <!-- 1. Authentication View (Login / Signup Forms) -->
+  <div id="auth-view" class="app-view auth-wrapper" style="display: none;">
+    <div class="auth-card fade-in">
+      <!-- Theme Toggle button in the auth card -->
+      <button class="auth-theme-btn" onclick="toggleTheme()" title="Toggle Day/Night Mode"></button>
+
+      <div class="logo-container" style="justify-content: center; margin-bottom: 1.5rem;">
+        <div class="logo-icon">V</div>
+        <div class="logo-text">AutoCare</div>
+      </div>
+      
+      <!-- LOGIN FORM CONTAINER -->
+      <div id="login-container">
+        <h2>Welcome Back</h2>
+        <p>Log in to access your dashboard</p>
+        
+        <form id="login-form" onsubmit="handleLogin(event)" novalidate>
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" class="form-control" placeholder="name@example.com" required>
+            <div class="invalid-feedback" id="err-login-email"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+            <div class="invalid-feedback" id="err-login-password"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Sign In</button>
+        </form>
+
+        <div class="auth-toggle">
+          New to AutoCare? <span onclick="toggleAuthView('signup')">Create an Account</span>
+        </div>
+      </div>
+
+      <!-- SIGNUP FORM CONTAINER -->
+      <div id="signup-container" style="display: none;">
+        <h2>Create Account</h2>
+        <p>Join the AutoCare network today</p>
+        
+        <form id="signup-form" onsubmit="handleRegister(event)" novalidate>
+          <div class="form-group">
+            <label for="register-name">Full Name</label>
+            <input type="text" id="register-name" class="form-control" placeholder="John Doe" required>
+            <div class="invalid-feedback" id="err-register-name"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="register-email">Email Address</label>
+            <input type="email" id="register-email" class="form-control" placeholder="name@example.com" required>
+            <div class="invalid-feedback" id="err-register-email"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="register-password">Password</label>
+            <input type="password" id="register-password" class="form-control" placeholder="Min. 6 characters" required>
+            <div class="invalid-feedback" id="err-register-password"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="register-phone">Phone Number</label>
+            <input type="tel" id="register-phone" class="form-control" placeholder="e.g. 9876543210" required>
+            <div class="invalid-feedback" id="err-register-phone"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="register-address">Street Address</label>
+            <input type="text" id="register-address" class="form-control" placeholder="e.g. 123 Main St, Tech City" required>
+            <div class="invalid-feedback" id="err-register-address"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Create Account</button>
+        </form>
+
+        <div class="auth-toggle">
+          Already have an account? <span onclick="toggleAuthView('login')">Sign In</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Customer Dashboard View -->
+  <div id="customer-view" class="app-view dashboard-container" style="display: none;">
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <h1>My Garage Dashboard</h1>
+        <p>Book maintenance slots, register cars, and check invoice histories.</p>
+      </div>
+      <button class="btn btn-primary" onclick="openModal('vehicle-modal')">+ Add Vehicle</button>
+    </div>
+
+    <!-- Vehicles List -->
+    <div class="section-header">
+      <h2>My Vehicles</h2>
+    </div>
+    <div id="customer-vehicles-list" class="vehicle-card-list" style="margin-bottom: 2.5rem;">
+      <!-- JS injected cards -->
+    </div>
+
+    <!-- Bookings & Scheduler Grid -->
+    <div class="dashboard-grid sidebar-layout">
+      <!-- Active Appointments -->
+      <div class="module-card">
+        <div class="section-header">
+          <h3>Scheduled Services</h3>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Service Type</th>
+                <th>Appointment Date</th>
+                <th>Mechanic</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customer-bookings-body">
+              <!-- JS injection -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Schedule Booking Form -->
+      <div class="module-card">
+        <div class="section-header">
+          <h3>Book Appointment</h3>
+        </div>
+        <form id="book-service-form" onsubmit="handleBookService(event)" novalidate>
+          <div class="form-group">
+            <label for="book-vehicle">Select Vehicle</label>
+            <select id="book-vehicle" class="form-control" required>
+              <!-- JS injection -->
+            </select>
+            <div class="invalid-feedback" id="err-book-vehicle"></div>
+          </div>
+          <div class="form-group">
+            <label for="book-service-type">Select Package</label>
+            <select id="book-service-type" class="form-control" required>
+              <!-- JS injection -->
+            </select>
+            <div class="invalid-feedback" id="err-book-service-type"></div>
+          </div>
+          <div class="form-group">
+            <label for="book-date">Appointment Date & Time</label>
+            <input type="datetime-local" id="book-date" class="form-control" required>
+            <div class="invalid-feedback" id="err-book-date"></div>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-block">Confirm Booking Slot</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Customer History -->
+    <div class="module-card" style="margin-top: 2rem;">
+      <div class="section-header">
+        <h3>Service History & Invoices</h3>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Date Completed</th>
+              <th>Vehicle</th>
+              <th>Service Package</th>
+              <th>Mechanic Remarks</th>
+              <th>Amount Paid</th>
+            </tr>
+          </thead>
+          <tbody id="customer-history-body">
+            <!-- JS injection -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Mechanic View Dashboard -->
+  <div id="mechanic-view" class="app-view dashboard-container" style="display: none;">
+    <div class="welcome-banner">
+      <div class="welcome-text">
+        <h1>Mechanic Repair Console</h1>
+        <p>Review assigned jobs, trigger stages, and complete billing cards.</p>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h2>Assigned Work Orders</h2>
+    </div>
+    <div id="mechanic-jobs-list" class="vehicle-card-list" style="margin-bottom: 3rem;">
+      <!-- JS injected cards -->
+    </div>
+
+    <div class="module-card">
+      <div class="section-header">
+        <h2>My Completed Services</h2>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Vehicle Details</th>
+              <th>Customer Name</th>
+              <th>Service Notes</th>
+              <th>Service Cost</th>
+            </tr>
+          </thead>
+          <tbody id="mechanic-history-body">
+            <!-- JS injection -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Admin Command Dashboard -->
+  <div id="admin-view" class="app-view dashboard-container" style="display: none;">
+    <!-- Stats Row -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-title">Total Customers</span>
+        <span class="stat-value" id="stat-total-customers">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Total Vehicles</span>
+        <span class="stat-value" id="stat-total-vehicles">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Today's Bookings</span>
+        <span class="stat-value" id="stat-todays-services">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Pending Jobs</span>
+        <span class="stat-value" id="stat-pending-services">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Completed Jobs</span>
+        <span class="stat-value" id="stat-completed-services">0</span>
+      </div>
+    </div>
+
+    <!-- Administrative Tabs -->
+    <div class="tab-container">
+      <button class="tab-btn active" onclick="switchAdminTab('bookings')">Work Orders</button>
+      <button class="tab-btn" onclick="switchAdminTab('customers')">Customer Directory</button>
+      <button class="tab-btn" onclick="switchAdminTab('mechanics')">Mechanics Directory</button>
+      <button class="tab-btn" onclick="switchAdminTab('configs')">System Configurations</button>
+    </div>
+
+    <!-- TAB: Bookings Management -->
+    <div id="admin-tab-bookings" class="admin-tab-content fade-in">
+      <div class="module-card">
+        <div class="section-header">
+          <h3>Master Booking Schedule</h3>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Customer</th>
+                <th>Service Type</th>
+                <th>Date Slot</th>
+                <th>Status</th>
+                <th>Staff Assignment</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-bookings-body">
+              <!-- JS injection -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Customer Directory -->
+    <div id="admin-tab-customers" class="admin-tab-content fade-in" style="display: none;">
+      <div class="module-card">
+        <div class="section-header">
+          <h3>Registered Customers</h3>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-customers-body">
+              <!-- JS injection -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Mechanics Directory -->
+    <div id="admin-tab-mechanics" class="admin-tab-content fade-in" style="display: none;">
+      <div class="dashboard-grid sidebar-layout">
+        <!-- List -->
+        <div class="module-card">
+          <div class="section-header">
+            <h3>Registered Mechanics</h3>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Specialization</th>
+                  <th>Experience</th>
+                </tr>
+              </thead>
+              <tbody id="admin-mechanics-body">
+                <!-- JS injection -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Create Form -->
+        <div class="module-card">
+          <div class="section-header">
+            <h3>Add Mechanic</h3>
+          </div>
+          <form id="create-mechanic-form" onsubmit="handleCreateMechanic(event)" novalidate>
+            <div class="form-group">
+              <label for="mech-name">Mechanic Name</label>
+              <input type="text" id="mech-name" class="form-control" placeholder="e.g. Mike Miller" required>
+              <div class="invalid-feedback" id="err-mech-name"></div>
+            </div>
+            <div class="form-group">
+              <label for="mech-email">Email Address</label>
+              <input type="email" id="mech-email" class="form-control" placeholder="e.g. mike@care.com" required>
+              <div class="invalid-feedback" id="err-mech-email"></div>
+            </div>
+            <div class="form-group">
+              <label for="mech-pass">Password</label>
+              <input type="password" id="mech-pass" class="form-control" placeholder="••••••••" required>
+              <div class="invalid-feedback" id="err-mech-pass"></div>
+            </div>
+            <div class="form-group">
+              <label for="mech-spec">Specialization</label>
+              <input type="text" id="mech-spec" class="form-control" placeholder="e.g. Transmission repair" required>
+              <div class="invalid-feedback" id="err-mech-spec"></div>
+            </div>
+            <div class="form-group">
+              <label for="mech-exp">Experience (Years)</label>
+              <input type="number" id="mech-exp" class="form-control" min="0" placeholder="e.g. 5" required>
+              <div class="invalid-feedback" id="err-mech-exp"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Register Staff</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Configurations -->
+    <div id="admin-tab-configs" class="admin-tab-content fade-in" style="display: none;">
+      <div class="dashboard-grid two-cols">
+        <!-- Service Types Config -->
+        <div class="module-card">
+          <div class="section-header">
+            <h3>Configure Service Packages</h3>
+          </div>
+          <form id="create-type-form" onsubmit="handleCreateServiceType(event)" style="margin-bottom: 2rem;" novalidate>
+            <div class="form-group">
+              <label for="type-name">Package Name</label>
+              <input type="text" id="type-name" class="form-control" placeholder="e.g. Full Brake Refurbish" required>
+              <div class="invalid-feedback" id="err-type-name"></div>
+            </div>
+            <div class="form-group">
+              <label for="type-desc">Description</label>
+              <input type="text" id="type-desc" class="form-control" placeholder="e.g. Fluid flush, pads replacement" required>
+              <div class="invalid-feedback" id="err-type-desc"></div>
+            </div>
+            <div class="form-group">
+              <label for="type-price">Base Package Price ($)</label>
+              <input type="number" step="0.01" id="type-price" class="form-control" placeholder="e.g. 150.00" required>
+              <div class="invalid-feedback" id="err-type-price"></div>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-block">Create Package</button>
+          </form>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Description</th>
+                  <th>Price</th>
+                </tr>
+              </thead>
+              <tbody id="admin-types-body">
+                <!-- JS injection -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Service Centers Config -->
+        <div class="module-card">
+          <div class="section-header">
+            <h3>Configure Service Centers</h3>
+          </div>
+          <form id="create-center-form" onsubmit="handleCreateServiceCenter(event)" style="margin-bottom: 2rem;" novalidate>
+            <div class="form-group">
+              <label for="center-name">Center Name</label>
+              <input type="text" id="center-name" class="form-control" placeholder="e.g. North Side Garage" required>
+              <div class="invalid-feedback" id="err-center-name"></div>
+            </div>
+            <div class="form-group">
+              <label for="center-addr">Address</label>
+              <input type="text" id="center-addr" class="form-control" placeholder="e.g. 88 North Highway" required>
+              <div class="invalid-feedback" id="err-center-addr"></div>
+            </div>
+            <div class="form-group">
+              <label for="center-phone">Phone Number</label>
+              <input type="tel" id="center-phone" class="form-control" placeholder="e.g. 011-333-4444" required>
+              <div class="invalid-feedback" id="err-center-phone"></div>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-block">Add Center Location</button>
+          </form>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Address</th>
+                  <th>Phone</th>
+                </tr>
+              </thead>
+              <tbody id="admin-centers-body">
+                <!-- JS injection -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Register New Vehicle -->
+  <div id="vehicle-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Register New Vehicle</h2>
+        <button class="modal-close" onclick="closeModal('vehicle-modal')">&times;</button>
+      </div>
+      <form id="register-vehicle-form" onsubmit="handleRegisterVehicle(event)" novalidate>
+        <div class="form-group">
+          <label for="veh-brand">Vehicle Brand</label>
+          <input type="text" id="veh-brand" class="form-control" placeholder="e.g. Toyota" required>
+          <div class="invalid-feedback" id="err-veh-brand"></div>
+        </div>
+        <div class="form-group">
+          <label for="veh-model">Vehicle Model</label>
+          <input type="text" id="veh-model" class="form-control" placeholder="e.g. Corolla" required>
+          <div class="invalid-feedback" id="err-veh-model"></div>
+        </div>
+        <div class="form-group">
+          <label for="veh-year">Manufacture Year</label>
+          <input type="number" id="veh-year" class="form-control" min="1900" max="2030" placeholder="e.g. 2021" required>
+          <div class="invalid-feedback" id="err-veh-year"></div>
+        </div>
+        <div class="form-group">
+          <label for="veh-reg">Registration Plate Number</label>
+          <input type="text" id="veh-reg" class="form-control" placeholder="e.g. KA01AB1234" required>
+          <div class="invalid-feedback" id="err-veh-reg"></div>
+        </div>
+        <div class="form-group">
+          <label for="veh-fuel">Fuel Type</label>
+          <select id="veh-fuel" class="form-control" required>
+            <option value="Petrol">Petrol</option>
+            <option value="Diesel">Diesel</option>
+            <option value="Electric">Electric</option>
+            <option value="Hybrid">Hybrid</option>
+          </select>
+          <div class="invalid-feedback" id="err-veh-fuel"></div>
+        </div>
+        <div class="form-group">
+          <label for="veh-vin">VIN Number (17 Chars)</label>
+          <input type="text" id="veh-vin" class="form-control" placeholder="1HGBH41JXMN000001" required>
+          <div class="invalid-feedback" id="err-veh-vin"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('vehicle-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Mechanic Service Completion Cards -->
+  <div id="complete-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Submit Service Card</h2>
+        <button class="modal-close" onclick="closeModal('complete-modal')">&times;</button>
+      </div>
+      <form id="complete-service-form" onsubmit="handleCompleteServiceSubmit(event)" novalidate>
+        <div class="form-group">
+          <label for="complete-remarks">Service Remarks / Details</label>
+          <textarea id="complete-remarks" class="form-control" style="height: 120px;" placeholder="Describe parts replaced or servicing completed..." required></textarea>
+          <div class="invalid-feedback" id="err-complete-remarks"></div>
+        </div>
+        <div class="form-group">
+          <label for="complete-cost">Total Invoice Cost ($)</label>
+          <input type="number" step="0.01" id="complete-cost" class="form-control" placeholder="e.g. 125.50" required>
+          <div class="invalid-feedback" id="err-complete-cost"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('complete-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit & Finalize Billing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="/js/app.js"></script>
+</body>
+</html>

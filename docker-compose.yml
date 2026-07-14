@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: vehicleservice_db
+    environment:
+      POSTGRES_DB: vehicleservice
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vehicleservice"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vehicle_net
+
+  app:
+    build: .
+    container_name: vehicleservice_app
+    ports:
+      - "8085:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: vehicleservice
+      DB_USER: postgres
+      DB_PASSWORD: password
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - vehicle_net
+
+volumes:
+  pgdata:
+
+networks:
+  vehicle_net:
+    driver: bridge
